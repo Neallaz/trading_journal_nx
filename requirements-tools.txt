@@ -1,0 +1,5 @@
+# Optional: only for the legacy command-line tools in tools/ (browser screenshots, static chart images)
+-r requirements.txt
+playwright>=1.48
+matplotlib>=3.8
+mplfinance>=0.12.10b0

@@ -1,0 +1,2 @@
+symbol,side,quantity,entry_price,entry_time,exit_price,exit_time,pnl
+EXAMPLE:SYMBOL,LONG,1,100,2026-10-09T10:35:00Z,105,2026-10-09T13:20:00Z,5

@@ -1,0 +1,17 @@
+[project]
+name = "trading-journal-pro"
+version = "1.0.0"
+description = "Local web app that turns TradingView paper-trading history into a chart-based trade journal"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 200
+extend-exclude = ["app/dashboard/static"]
+
+[tool.ruff.lint]
+select = ["E9", "F63", "F7", "F82"]   # syntax errors and undefined names only

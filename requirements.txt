@@ -1,0 +1,8 @@
+# Core: everything needed to run the web app
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pandas>=2.2
+numpy>=1.26
+python-dotenv>=1.0
+Pillow>=10.0
+segno>=1.6          # prints the QR code for --lan mode

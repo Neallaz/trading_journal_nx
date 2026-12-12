@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1016">
+<meta name="color-scheme" content="dark light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Journal">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" type="image/png" href="/static/icons/favicon.png">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<title>Trading Journal</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <h1><span class="logo" aria-hidden="true"></span>Trading Journal</h1>
+  <div id="stats" class="stats"></div>
+  <nav class="actions" aria-label="Tools">
+    <button id="btnReview" title="Weekly / monthly review">🗓 Review</button>
+    <button id="btnPerf">📈 Performance</button>
+    <button id="btnStats">📊 Setup stats</button>
+    <button id="btnInd" title="Import / write your own indicator scripts">ƒ Indicators</button>
+    <button id="btnData" title="Export, report, backup, checklist">⚙ Data</button>
+    <button id="btnCal" title="Align candle time and price with your real fills">🔧 Calibrate time &amp; price</button>
+    <button id="btnImport" class="primary">+ Import from TradingView</button>
+  </nav>
+</header>
+
+<nav id="tabbar" aria-label="App navigation">
+  <button data-tab="trades" type="button"><i>☰</i><span>Trades</span></button>
+  <button data-tab="charts" type="button"><i>📈</i><span>Charts</span></button>
+  <button data-tab="journal" type="button"><i>✎</i><span>Journal</span></button>
+  <button data-tab="stats" type="button"><i>📊</i><span>Stats</span></button>
+  <button data-tab="more" type="button"><i>⋯</i><span>More</span></button>
+</nav>
+<div id="moreSheet" role="dialog" aria-label="More" hidden>
+  <div class="sheet-grab"></div>
+  <button data-go="btnReview">🗓 Weekly / monthly review</button>
+  <button data-go="btnStats">📊 Setup stats</button>
+  <button data-go="btnInd">ƒ Indicators</button>
+  <button data-go="btnData">⚙ Data, backup, news</button>
+  <button data-go="btnCal">🔧 Calibrate time &amp; price</button>
+  <button data-go="btnImport" class="primary">+ Import from TradingView</button>
+  <button id="installBtn" hidden>⬇ Install app</button>
+  <p id="installHint" class="hint" hidden></p>
+</div>
+<div id="scrim" aria-hidden="true"></div>
+<div class="layout">
+  <main id="main">
+    <div id="empty" class="empty">
+      <p>No trades imported yet.</p>
+      <p>Click “Import from TradingView” and load your paper-trading CSV, then fetch candles automatically or import Daily / 1H / 5m chart CSVs.</p>
+    </div>
+
+    <section id="detail" hidden>
+      <div class="trade-head">
+        <div>
+          <h2 id="tTitle"></h2>
+          <div id="tMeta" class="meta"></div>
+          <div id="tExc" class="meta exc"></div>
+        </div>
+        <div class="window-ctl card">
+          <b>Candles</b>
+          <label>Before <input type="number" id="gBefore" min="0" max="5000" value="100"></label>
+          <label>After <input type="number" id="gAfter" min="0" max="5000" value="30"></label>
+          <button id="gApply">Apply to all</button>
+          <label>Timezone
+            <select id="tz"></select>
+          </label>
+        </div>
+      </div>
+
+      <div class="card tfbar" id="tfBar">
+        <div class="tgroup"><b>Timeframes</b><span id="tfChips"></span></div>
+        <div class="tgroup"><b>Draw</b>
+          <span id="drawBtns" class="seg">
+            <button data-draw="" class="on" title="Pan / zoom">↖</button><button data-draw="trend" title="Trend line (2 clicks)">╱ Line</button><button data-draw="hline" title="Horizontal line">─ H-line</button><button data-draw="rect" title="Rectangle (2 clicks)">▭ Box</button><button data-draw="text" title="Text note">T Text</button>
+          </span>
+          <input type="color" id="drawColor" value="#ffd166" title="Drawing color">
+          <button id="drawUndo" title="Remove last drawing">Undo</button><button id="drawClear" title="Remove all drawings of this trade">Clear</button>
+        </div>
+        <div class="tgroup push"><button id="btnSnap" title="Download one PNG with all charts">📷 Snapshot</button></div>
+      </div>
+
+      <details class="card tools" id="tools" open>
+        <summary>Analysis <small class="hint">* OB and BB are only suggestions from a simple rule; confirm them yourself.</small></summary>
+        <div class="toolgrid">
+          <fieldset><legend>Structure</legend>
+            <label><input type="checkbox" data-k="swing"> Swing</label><label>Length <input type="number" data-k="swingLen" min="2" max="30" style="width:54px"></label>
+            <label><input type="checkbox" data-k="major"> Major H/L</label>
+          </fieldset>
+          <fieldset><legend>Zones</legend>
+            <label><input type="checkbox" data-k="fvg"> FVG</label>
+            <label title="Automatic suggestion; the OB definition differs between traders"><input type="checkbox" data-k="ob"> OB*</label>
+            <label title="Automatic suggestion; an OB that was broken by a close"><input type="checkbox" data-k="bb"> BB*</label>
+            <label title="Minimum move size (ATR multiple) required for an OB">Displacement <input type="number" data-k="disp" min="0.5" max="6" step="0.5" style="width:54px"> ATR</label>
+            <label title="Hide zones that price has already filled or broken"><input type="checkbox" data-k="openOnly"> Open zones only</label>
+          </fieldset>
+          <fieldset><legend>Time &amp; levels</legend>
+            <label><input type="checkbox" data-k="sessions"> Sessions (NY time)</label>
+            <label><input type="checkbox" data-k="levels"> PDH/PDL/PWH/PWL</label>
+            <label title="High-impact events from your imported news calendar"><input type="checkbox" data-k="news"> News</label>
+          </fieldset>
+          <fieldset><legend>Indicators</legend>
+            <label>EMA <input type="text" data-k="ema" placeholder="20,50,200" style="width:92px;direction:ltr"></label>
+            <label><input type="checkbox" data-k="vwap"> VWAP</label>
+            <label><input type="checkbox" data-k="rsi"> RSI</label>
+            <label><input type="checkbox" data-k="atr"> ATR</label>
+          </fieldset>
+          <fieldset class="custom"><legend>My indicators</legend>
+            <span id="indChips" class="indchips"></span><button id="indManage" type="button" title="Add or edit indicator scripts">+ / ✎</button>
+          </fieldset>
+        </div>
+      </details>
+      <div id="charts"></div>
+
+      <form id="journalForm" class="card journal">
+        <h3>Journal</h3>
+        <div class="jcols">
+          <div class="jmain">
+            <div class="grid">
+              <label>Stop loss (SL)<input name="stop_loss" type="number" step="any"></label>
+              <label>Take profit (TP)<input name="take_profit" type="number" step="any"></label>
+              <label>Realized R<input id="rMult" readonly placeholder="Calculated once SL is set"></label>
+              <label>Strategy<input name="strategy"></label>
+              <label>Setup<input name="setup"></label>
+              <label>Emotion / mindset<input name="emotion"></label>
+              <label>Execution score<select name="exec_score"><option value="">—</option><option value="1">1 – poor</option><option value="2">2</option><option value="3">3 – ok</option><option value="4">4</option><option value="5">5 – perfect</option></select></label>
+              <label>Followed the plan?<select name="plan_followed"><option value="">—</option><option value="yes">Yes</option><option value="partly">Partly</option><option value="no">No</option></select></label>
+            </div>
+            <label>Mistake<textarea name="mistake" rows="2"></textarea></label>
+            <label>Lesson<textarea name="lesson" rows="2"></textarea></label>
+            <label>Notes<textarea name="notes" rows="4"></textarea></label>
+          </div>
+          <div class="jside">
+            <div class="tagwrap"><span class="hint">Pre-trade checklist</span><div id="chkBox" class="chkbox"></div></div>
+            <div class="tagwrap"><span class="hint">Mistakes</span>
+              <div id="mistakeBox" class="tagbox"></div>
+              <input id="mistakeInput" placeholder="New mistake + Enter">
+              <div id="mistakePresets" class="presets"></div></div>
+            <div class="tagwrap"><span class="hint">Setup tags</span>
+              <div id="tagBox" class="tagbox"></div>
+              <input id="tagInput" list="tagList" placeholder="New tag + Enter">
+              <datalist id="tagList"></datalist>
+              <div id="tagPresets" class="presets"></div></div>
+          </div>
+        </div>
+        <section id="attach" class="attach" aria-label="Images">
+          <div class="atthead"><h4>Images</h4><span class="hint">Screenshots, setups, anything useful: paste (Ctrl+V), drop files here, or</span>
+            <button type="button" id="attPick" class="attadd">+ Add images</button>
+            <input type="file" id="attFile" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden></div>
+          <div id="attList" class="attlist"></div>
+          <div id="attMsg" class="hint" role="status"></div>
+        </section>
+        <div class="form-actions">
+          <button type="submit" class="primary">Save</button>
+          <span id="saved" class="saved"></span>
+          <button type="button" id="btnDelete" class="danger">Delete trade</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <aside id="sidebar">
+    <button id="drawerClose" type="button" class="drawer-close" aria-label="Close trade list" hidden>✕ Close</button>
+    <div id="filters" class="filters">
+      <div class="frow">
+        <select id="fSide" title="Trade type"><option value="">All sides</option><option value="LONG">Long</option><option value="SHORT">Short</option></select>
+        <select id="fResult" title="Result"><option value="">Profit &amp; loss</option><option value="win">Winners only</option><option value="loss">Losers only</option><option value="be">Break-even</option><option value="open">Open</option></select>
+      </div>
+      <div class="frow">
+        <select id="fSymbol" title="Symbol"><option value="">All symbols</option></select>
+        <select id="fTag" title="Tag"><option value="">All tags</option></select>
+      </div>
+      <div class="frow">
+        <select id="fSession" title="Session of the entry (New York time)"><option value="">All sessions</option><option>Asia</option><option>London</option><option>New York</option><option>Other</option></select>
+        <select id="fFlag" title="Flags"><option value="">Any flags</option><option value="news">Near news</option><option value="risk">Over planned risk</option><option value="mistake">Has mistake tags</option><option value="plan">Plan broken / partly</option><option value="norating">Not rated yet</option></select>
+      </div>
+      <div class="frow">
+        <select id="fSort" title="Sort"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="pnl">Biggest profit</option><option value="loss">Biggest loss</option><option value="r">Highest R</option></select>
+      </div>
+      <div class="frow">
+        <label>From <input type="date" id="fFrom"></label><label>To <input type="date" id="fTo"></label>
+      </div>
+      <div class="frow">
+        <label class="chk"><input type="checkbox" id="fGroup" checked> Group by month &amp; day</label>
+        <button id="fReset" type="button">Clear filters</button>
+      </div>
+      <div id="fCount" class="hint"></div>
+    </div>
+    <div id="tradeList" class="trade-list"></div>
+  </aside>
+</div>
+
+<dialog id="importDlg">
+  <h3>Import from TradingView</h3>
+  <section>
+    <h4>1) Trades (Paper Trading CSV)</h4>
+    <p class="hint">In the TradingView trading panel, open the History (or Orders) tab and choose Export. Both “one row per trade” and “one row per order” files are supported (orders are paired automatically).</p>
+    <label class="hint">Timezone of the times in this file (the one set in TradingView): <select id="csvTz"></select></label><br>
+    <input type="file" id="fTrades" accept=".csv">
+    <div id="tradesMsg" class="msg"></div>
+  </section>
+  <section>
+    <h4>2a) Fetch candles automatically (free TradingView plan)</h4>
+    <p class="hint">If you cannot use Export chart data: after importing trades, this button downloads 1m (around each trade), 5m, 1H and Daily candles for every symbol and stores them locally; 15m, 30m, 4H and Weekly are built from them. Order of sources: your MetaTrader 5 terminal, OANDA, Dukascopy, then Binance (crypto) / Yahoo. Prices from Yahoo are not your broker's and may differ; Yahoo only keeps about 7 days of 1m, 59 days of 5m and 2 years of 1H, so download soon after trading.</p>
+    <button id="btnFetch" class="primary">Fetch candles automatically</button>
+    <div id="fetchMsg" class="msg"></div>
+    <div class="oandabox">
+      <b>Exact TradingView data for OANDA symbols</b> <small class="hint">(XAUUSD, EURUSD, US30, NAS100 ...)</small>
+      <p class="hint">Free public feeds never match TradingView exactly. OANDA is the feed TradingView shows for <code>OANDA:</code> symbols, so with a free OANDA <em>demo</em> account
+        the candles are identical (no offset needed). Open the demo account's <em>Manage API Access</em> page, generate a token and paste it here. It is only used to read prices and is stored on this computer.</p>
+      <div class="oandarow"><input type="password" id="oandaToken" placeholder="OANDA API token" autocomplete="off" spellcheck="false">
+        <button id="oandaSave" type="button" class="primary">Save &amp; test</button><button id="oandaRemove" type="button" hidden>Remove</button></div>
+      <div id="oandaMsg" class="msg"></div>
+      <h3>Your MetaTrader 5 terminal (Windows)</h3>
+      <p class="hint">If MT5 is installed and logged in on this computer, candles are read straight from it: the exact prices of your broker, no export needed.</p>
+      <div id="mt5Msg" class="msg"></div>
+    </div>
+  </section>
+  <section>
+    <h4>2b) Candles from files: MetaTrader export or TradingView "Export chart data"</h4>
+    <p class="hint">Three files per symbol: <b>Daily, 1H and 5m</b>. TradingView file names (e.g. <code>OANDA_XAUUSD, 60_ab12.csv</code>) fill in the symbol and timeframe automatically. You can select several files at once. New data is merged with existing data.</p>
+    <p class="hint"><b>MetaTrader</b> (your broker's own prices, the most accurate for your fills): MT5 <i>View &gt; Symbols &gt; Bars &gt; Export Bars</i>, MT4 <i>Tools &gt; History Center &gt; Export</i>. Files like <code>XAUUSD_M5.csv</code> are recognised; type the same symbol name your trades use.</p>
+    <label class="hint">MetaTrader file time zone <select id="mtTz"><option value="">Auto-detect from my trades (recommended)</option><option value="NYCLOSE">New-York-close server (GMT+2 winter / GMT+3 summer)</option><option value="UTC+2">Fixed UTC+2</option><option value="UTC+3">Fixed UTC+3</option><option value="Europe/Athens">Europe/Athens (EET/EEST)</option><option value="UTC">UTC</option></select></label>
+    <input type="file" id="fCharts" accept=".csv,.txt" multiple>
+    <table id="chartRows" class="rows"></table>
+    <button id="btnChartImport" hidden class="primary">Import candles</button>
+    <div id="chartsMsg" class="msg"></div>
+    <div id="availData" class="hint"></div>
+  </section>
+  <div class="form-actions"><button id="closeDlg">Close</button></div>
+</dialog>
+
+<dialog id="perfDlg" class="wide">
+  <h3>Performance</h3>
+  <div class="perf-top">
+    <label class="hint">Metric <select id="perfMetric"><option value="r">R multiples</option><option value="pct">% of account (needs SL for risk, see ⚙ Data)</option><option value="pnl">P&amp;L (one symbol / currency only)</option></select></label>
+    <label class="hint">Symbol <select id="perfSymbol"></select></label>
+    <span id="perfSummary" class="hint"></span>
+  </div>
+  <h4>Equity curve</h4>
+  <div id="equity" class="equity"></div>
+  <h4><button id="calPrev">‹</button> <span id="calTitle"></span> <button id="calNext">›</button> <small class="hint">click a day to filter the sidebar</small></h4>
+  <div id="pnlCal" class="pnlcal"></div>
+  <div class="form-actions"><button id="perfClose">Close</button></div>
+</dialog>
+<dialog id="indDlg" class="wide">
+  <h3>Indicators</h3>
+  <p class="hint">Scripts are JavaScript (TradingView Pine Script cannot be run outside TradingView; paste it to Claude to have it converted). They run on the candles of each chart. Use the 👁 button to hide/show an indicator on all charts.</p>
+  <div class="indlayout">
+    <div class="indlist">
+      <div id="indList"></div>
+      <div class="indadd"><select id="indPreset"></select><button id="indNew" type="button">+ New</button></div>
+      <label class="hint">Import .js file <input type="file" id="indFile" accept=".js,.txt"></label>
+    </div>
+    <div class="indedit">
+      <label>Name <input id="indName"></label>
+      <div id="indInputs" class="indinputs"></div>
+      <textarea id="indCode" spellcheck="false" rows="18"></textarea>
+      <div id="indMsg" class="msg"></div>
+      <div class="form-actions"><button id="indSave" class="primary" type="button">Save &amp; apply</button><button id="indDelete" class="danger" type="button">Delete</button><button id="indClose" type="button">Close</button></div>
+    </div>
+  </div>
+</dialog>
+<dialog id="dataDlg">
+  <h3>Data</h3>
+  <section><h4>Export</h4>
+    <p class="hint">CSV with R, MFE/MAE, session, tags, journal fields. The report opens in a new tab: use Print → Save as PDF.</p>
+    <a href="/api/export/trades.csv" download><button type="button">⬇ Trades CSV</button></a>
+    <a href="/report" target="_blank"><button type="button">🖨 Printable report (PDF)</button></a></section>
+  <section><h4>Backup &amp; restore</h4>
+    <p class="hint">The backup contains your journal database and settings. Tick the box to include downloaded candles (large).</p>
+    <label class="chk"><input type="checkbox" id="bkCandles"> include candles</label>
+    <a id="bkLink" href="/api/backup" download><button type="button">⬇ Download backup</button></a><br>
+    <label class="hint">Restore from a backup zip (overwrites current data): <input type="file" id="restoreFile" accept=".zip"></label>
+    <div id="dataMsg" class="msg"></div></section>
+  <section><h4>Account &amp; risk</h4>
+    <p class="hint">Used to show each trade's risk as a % of your account and to flag trades that risked more than planned (over 25% above the plan).</p>
+    <div class="setgrid">
+      <label>Account size <input id="setAcct" type="number" min="1" step="any"></label>
+      <label>Planned risk per trade (%) <input id="setRisk" type="number" min="0.01" max="100" step="0.05"></label>
+      <label>News window (minutes) <input id="setNewsWin" type="number" min="0" max="720" step="5"></label>
+      <button id="setSave" type="button">Save</button>
+    </div>
+    <div id="setMsg" class="msg"></div></section>
+  <section><h4>Economic news calendar</h4>
+    <p class="hint">Import a CSV with a time (datetime, or date + time), currency, impact (high / medium / low, 3 / 2 / 1 or red / orange / yellow) and event title. High-impact events that match the symbol's currencies within the news window of a trade are flagged 📰, shown on the chart (Analysis → News) and available in Setup stats.</p>
+    <label class="hint">Timezone of the times in the file <select id="newsTz"></select></label><br>
+    <input type="file" id="newsFile" accept=".csv,.txt">
+    <button id="newsClear" type="button" class="danger">Remove all events</button>
+    <div id="newsInfo" class="msg"></div></section>
+  <section><h4>Pre-trade checklist items</h4>
+    <p class="hint">One item per line.</p>
+    <textarea id="chkEdit" rows="7" style="width:100%"></textarea>
+    <button id="chkSave" type="button">Save checklist</button></section>
+  <div class="form-actions"><button id="dataClose">Close</button></div>
+</dialog>
+<dialog id="revDlg" class="wide">
+  <h3>Review</h3>
+  <div class="perf-top">
+    <span class="seg" id="revMode"><button data-m="W" class="on">Week</button><button data-m="M">Month</button></span>
+    <button id="revPrev" aria-label="Previous period">‹</button><b id="revTitle"></b><button id="revNext" aria-label="Next period">›</button>
+  </div>
+  <div id="revBody"></div>
+  <label class="hint">Your notes for this period (what to repeat, what to stop)
+    <textarea id="revNotes" rows="4" style="width:100%"></textarea></label>
+  <div class="form-actions"><span id="revSaved" class="saved"></span><button id="revSave" class="primary" type="button">Save notes</button><button id="revClose" type="button">Close</button></div>
+</dialog>
+<dialog id="statsDlg">
+  <h3>Setup stats</h3>
+  <label class="hint">Group by: <select id="statsBy">
+    <option value="tag">Setup tag</option><option value="session">Entry session</option><option value="setup">Setup (field)</option>
+    <option value="checklist">Checklist item</option><option value="plan_followed">Followed plan?</option><option value="exec_score">Execution score</option>
+    <option value="mistake">Mistake</option><option value="news">Near high-impact news</option><option value="risk">Risk vs plan</option>
+    <option value="strategy">Strategy</option><option value="symbol">Symbol</option><option value="side">Side</option></select></label>
+  <table id="statsTable" class="rows stats"></table>
+  <p class="hint">R is unitless and comparable across symbols; it is only computed for trades that have an SL. Total P&amp;L cannot be summed across different symbols (JPY, USD, ...) and is only meaningful per symbol.</p>
+  <div class="form-actions"><button id="statsClose">Close</button></div>
+</dialog>
+<dialog id="calDlg">
+  <h3>Calibrate time &amp; price</h3>
+  <p class="hint">The app compares your real entry and exit prices with the downloaded candles and measures two things: the time offset of the trades file (wrong timezone) and a constant price offset (e.g. gold futures vs OANDA spot).</p>
+  <div id="calBody" class="msg"></div>
+  <label class="hint" id="calManual" hidden>Time shift (hours; negative = move trades earlier): <input type="number" id="calShift" step="0.5" min="-14" max="14"> <span id="calShiftScore"></span></label>
+  <div class="form-actions"><button id="calApply" class="primary" hidden>Apply</button><button id="calReset" class="danger">Delete all trades and offsets (to re-import)</button><button id="calClose">Close</button></div>
+</dialog>
+<script src="/static/lwc.js"></script>
+<script src="/static/indicators.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/extras.js"></script>
+<script src="/static/attachments.js"></script>
+<script src="/static/mobile.js"></script>
+</body>
+</html>

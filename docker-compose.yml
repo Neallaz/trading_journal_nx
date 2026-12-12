@@ -1,0 +1,13 @@
+services:
+  journal:
+    build: .
+    ports:
+      - "8000:8000"          # use "127.0.0.1:8000:8000" to keep it on this computer only
+    volumes:
+      - ./data:/data
+    environment:
+      # Set your own token (recommended). If empty, one is generated and saved in ./data/.access_token
+      JOURNAL_TOKEN: ${JOURNAL_TOKEN:-}
+      DATA_TIMEZONE: ${DATA_TIMEZONE:-UTC}
+      OFFLINE: ${OFFLINE:-false}
+    restart: unless-stopped

@@ -1,0 +1,2 @@
+# Optional, Windows only: read candles from your own MetaTrader 5 terminal
+MetaTrader5>=5.0.45; sys_platform == "win32"

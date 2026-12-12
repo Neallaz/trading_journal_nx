@@ -1,0 +1,22 @@
+# secrets and personal data - never commit these
+.env
+data/
+data_demo/
+*.db
+*.sqlite
+.access_token
+journal/screenshots/*
+!journal/screenshots/.gitkeep
+journal.log
+browser_profile/
+# python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
